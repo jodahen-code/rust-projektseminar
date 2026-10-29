@@ -1,6 +1,11 @@
-use macroquad::audio::{PlaySoundParams, Sound, load_sound, play_sound, play_sound_once};
+use macroquad::audio::{Sound, load_sound};
 use macroquad::prelude::*;
-use std::{collections::HashMap, thread::AccessError};
+use std::collections::HashMap;
+use std::path::Path;
+use std::time::Instant;
+
+mod soundfiles;
+mod texturefiles;
 
 #[derive(Default)]
 pub struct AssetManager {
@@ -13,27 +18,31 @@ impl AssetManager {
         let mut asset_manager = AssetManager {
             ..Default::default()
         };
+        let start = get_time();
 
-        // Menu Textures
+        // load all textures using mod texturefiles
+        for texture_path in texturefiles::TEXTUREFILES {
+            let path = texture_path;
+            let name = Path::new(path).file_stem().unwrap().to_str().unwrap();
+
+            asset_manager.load_texture(name, path).await;
+        }
+        let elapsed = get_time() - start;
+        debug!("Time to load all images: {}s", elapsed);
+
+        let start = get_time();
+        // load all sounds using mod soundfiles
+        for sound_path in soundfiles::SOUNDFILES {
+            let path = sound_path;
+            let name = Path::new(path).file_stem().unwrap().to_str().unwrap();
+
+            asset_manager.load_sound(name, path).await;
+        }
+
+        let elapsed = get_time() - start;
+        debug!("Time to load all sounds {}s", elapsed);
+
         asset_manager
-            .load_texture("menu0", "images/menu0.png")
-            .await;
-        asset_manager
-            .load_texture("menu1", "images/menu1.png")
-            .await;
-
-        // Table Texture
-        asset_manager
-            .load_texture("table", "images/table.png")
-            .await;
-
-        // GameOver Texture
-        asset_manager.load_texture("over", "images/over.png").await;
-
-        asset_manager.load_sound("down", "sounds/down.ogg").await;
-        asset_manager.load_sound("up", "sounds/up.ogg").await;
-
-        return asset_manager;
     }
 
     async fn load_texture(&mut self, key: &str, path: &str) {

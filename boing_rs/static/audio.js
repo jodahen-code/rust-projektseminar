@@ -16,8 +16,6 @@ function audio_init() {
             let AudioContext = window.AudioContext || window.webkitAudioContext;
             let ctx = new AudioContext();
             var fixAudioContext = function (e) {
-                console.log("fix");
-
                 // On newer Safari AudioContext starts in a suspended state per
                 // spec but is only resumable by a call running in an event
                 // handler triggered by the user. Do it here. Reference:

@@ -38,6 +38,10 @@ impl Game {
     fn draw(&self) {
         ()
     }
+
+    fn update(&self) {
+        ()
+    }
 }
 
 fn update(game: &mut Game) {
@@ -93,9 +97,6 @@ async fn main() {
 
                 //     # Update the 'attract mode' game in the background (two AIs playing each other)
                 //     game.update()
-                if is_key_pressed(KeyCode::Escape) {
-                    info!("Pressed Escape in MainMenu");
-                }
                 if is_key_pressed(KeyCode::Space) {
                     info!("Pressed Space in MainMenu. State now playing");
                     game_state = GameState::Playing;
@@ -108,6 +109,7 @@ async fn main() {
                         num_players = 2;
                     }
                 }
+                game.update();
 
                 // render Menu here!
                 // In boing.py draw():
