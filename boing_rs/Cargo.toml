@@ -1,0 +1,8 @@
+[package]
+name = "my-game"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+macroquad = { version = "0.4.16", features = ["audio"] }
+sapp-jsutils = "0.1.7"

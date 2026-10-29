@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<head>
+    <meta charset="utf-8">
+    <title>Boing!</title>
+    <style>
+        html,
+        body,
+        canvas {
+            margin: 0px;
+            padding: 0px;
+            width: 800px;
+            height: 480px;
+            overflow: hidden;
+            position: absolute;
+            background: black;
+            z-index: 0;
+        }
+    </style>
+</head>
+
+<body>
+    <canvas id="glcanvas" tabindex='1'></canvas>
+    <!-- <script src="gluecode.js"></script> --> <!-- combination of WebGl, Audio and Websocket and miniquad plugin logic --> 
+    <script src="gl.js"></script> <!-- WebGl Bindings AND miniquad plugin logic -->
+    <script src="sapp-jsutils.js"></script> <!-- JSObject wasm<->JS   translations -->
+
+    <script src="audio.js"></script>
+    <!-- <script src="quad-net.js"></script> -->
+    <script src="localstorage.js"></script> <!-- own Plugin here. Planned to implement some Browser Storage API -->
+
+    <script>load("my-game.wasm");</script> <!-- miniquads wasm load. inits all plugins which makes js functions available to wasm-->
+</body>
+
+</html>
