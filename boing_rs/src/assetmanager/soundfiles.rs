@@ -1,4 +1,4 @@
-pub const SOUNDFILES: [&str; 19] = [
+pub const SOUNDFILES: [&str; 20] = [
     "sounds/bounce0.ogg",
     "sounds/bounce1.ogg",
     "sounds/bounce2.ogg",
@@ -18,4 +18,5 @@ pub const SOUNDFILES: [&str; 19] = [
     "sounds/hit_veryfast0.ogg",
     "sounds/score_goal0.ogg",
     "sounds/up.ogg",
+    "sounds/theme.ogg",
 ];
