@@ -4,15 +4,21 @@
     <title>Boing!</title>
     <style>
         html,
-        body,
+        body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: black;
+        }
         canvas {
-            margin: 0px;
-            padding: 0px;
+            display: block;
             width: 800px;
             height: 480px;
             overflow: hidden;
-            position: absolute;
-            background: black;
             z-index: 0;
         }
     </style>
