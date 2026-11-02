@@ -282,7 +282,7 @@ impl Bat {
         // debug!("AI movement");
         let x_distance: f32 = (ball.actor.x - self.actor.x).abs();
         
-        let target_y_1: f32 = get_frame_time();
+        let target_y_1: f32 = get_half_height();
 
         let target_y_2: f32 = ball.actor.y + ai_offset;
 
@@ -292,8 +292,9 @@ impl Bat {
 
         let target_y: f32 = (weight1 * target_y_1) + (weight2 * target_y_2);
         
+        info!("speed {}",(target_y - self.actor.y));
         
-        let ai_speed: f32 = clamp(target_y - self.actor.y, -MAX_AI_SPEED, MAX_AI_SPEED);
+        let ai_speed: f32 = clamp((target_y - self.actor.y) * 60.0, -MAX_AI_SPEED, MAX_AI_SPEED);
 
         ai_speed        
     }
@@ -497,7 +498,7 @@ async fn main() {
                         num_players = 2;
                     }
                 }
-                // game.update();
+                game.update(&asset_manager);
 
                 let menu_image: String = format!("menu{}", num_players - 1);
                 draw_texture(asset_manager.get_texture(&menu_image), 0.0, 0.0, WHITE);
