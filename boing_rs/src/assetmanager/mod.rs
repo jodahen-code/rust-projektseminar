@@ -2,7 +2,6 @@ use macroquad::audio::{Sound, load_sound};
 use macroquad::prelude::*;
 use std::collections::HashMap;
 use std::path::Path;
-use std::time::Instant;
 
 mod soundfiles;
 mod texturefiles;

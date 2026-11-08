@@ -1,8 +1,7 @@
 use assetmanager::AssetManager;
-use macroquad::audio::{play_sound_once, play_sound, PlaySoundParams};
+use macroquad::audio::{PlaySoundParams, play_sound, play_sound_once};
 use macroquad::prelude::*;
-use std::{cmp::max};
-
+use std::cmp::max;
 
 pub mod assetmanager;
 pub mod localstorage;
@@ -58,8 +57,11 @@ fn p2_controls() -> f32 {
 }
 
 fn play_random_sound_once(name: &str, asset_manager: &AssetManager, count_random_sounds: u32) {
-    
-    let sound_variant = if count_random_sounds == 0 {0} else {rand::gen_range(0, count_random_sounds)};
+    let sound_variant = if count_random_sounds == 0 {
+        0
+    } else {
+        rand::gen_range(0, count_random_sounds)
+    };
     let full_sound_name = format!("{}{}", name, sound_variant);
     play_sound_once(asset_manager.get_sound(&full_sound_name));
 }
@@ -81,106 +83,104 @@ impl Ball {
         }
     }
 
-    fn update(&mut self, bats: &mut [Bat; 2], impacts: &mut Vec<Impact>, ai_offset: &mut f32, asset_manager: &AssetManager) {
-        
-
-        // TODO: calculate next distance of ball based on 
+    fn update(
+        &mut self,
+        bats: &mut [Bat; 2],
+        impacts: &mut Vec<Impact>,
+        ai_offset: &mut f32,
+        asset_manager: &AssetManager,
+    ) {
+        // TODO: calculate next distance of ball based on
         // get_frametime(time since last frame) and its current speed (pixel/second)
         // then math floor or ceil and get the pixels we want to  travel. Then iterate through.
 
         // for _i in 0..self.speed {
-            // Store previous x position
-            let original_x: f32 = self.actor.x;
+        // Store previous x position
+        let original_x: f32 = self.actor.x;
 
-            // Move ball based on dx and dy
-            self.actor.x += get_frame_time() * self.dx * self.speed;
-            self.actor.y += get_frame_time() * self.dy * self.speed;
+        // Move ball based on dx and dy
+        self.actor.x += get_frame_time() * self.dx * self.speed;
+        self.actor.y += get_frame_time() * self.dy * self.speed;
 
-            // check to see if ball needs to bounce off a bat
-            if ((self.actor.x - get_half_width()).abs() >= 344.0)
-                && ((original_x - get_half_width()).abs() < 344.0)
-            {
-                let new_dir_x: f32;
-                let bat: &mut Bat;
-                let difference_y: f32;
+        // check to see if ball needs to bounce off a bat
+        if ((self.actor.x - get_half_width()).abs() >= 344.0)
+            && ((original_x - get_half_width()).abs() < 344.0)
+        {
+            let new_dir_x: f32;
+            let bat: &mut Bat;
 
-                if self.actor.x < get_half_width() {
-                    new_dir_x = 1.0;
-                    bat = &mut bats[0];
+            if self.actor.x < get_half_width() {
+                new_dir_x = 1.0;
+                bat = &mut bats[0];
+            } else {
+                new_dir_x = -1.0;
+                bat = &mut bats[1];
+            }
+
+            let difference_y: f32 = self.actor.y - bat.actor.y;
+
+            // check if Ball has collision with bat
+            if difference_y > -64.0 && difference_y < 64.0 {
+                // Bounce the opposite way on the X axis
+                self.dx = -self.dx;
+
+                // Deflect slightly up or down depending on where ball hit bat
+                self.dy += difference_y / 128.0;
+
+                // Limiting bouncing on Y axis
+                self.dy = clamp(self.dy, -1.0, 1.0);
+
+                let dxy: (f32, f32) = normalised(self.dx, self.dy);
+                self.dx = dxy.0;
+                self.dy = dxy.1;
+
+                impacts.push(Impact::new(self.actor.x - new_dir_x * 10.0, self.actor.y));
+
+                // Increase Speed
+                self.speed = clamp(self.speed + 20.0, 200.0, 1000.0);
+                // info!("speed: {}", self.speed);
+
+                *ai_offset = rand::gen_range(-10.0, 11.0);
+
+                bat.timer = 20;
+
+                // Sound play for impact
+                // game.play_sound("hit", 5)  # play every time in addition to:
+                // if self.speed <= 10:
+                //     game.play_sound("hit_slow", 1)
+                // elif self.speed <= 12:
+                //     game.play_sound("hit_medium", 1)
+                // elif self.speed <= 16:
+                //     game.play_sound("hit_fast", 1)
+                // else:
+                //     game.play_sound("hit_veryfast", 1)
+
+                play_random_sound_once("hit", asset_manager, 5);
+                if self.speed < 400.0 {
+                    play_random_sound_once("hit_slow", asset_manager, 1);
+                } else if self.speed <= 520.0 {
+                    play_random_sound_once("hit_medium", asset_manager, 1);
+                } else if self.speed <= 750.0 {
+                    play_random_sound_once("hit_fast", asset_manager, 1);
                 } else {
-                    new_dir_x = -1.0;
-                    bat = &mut bats[1];
-                }
-
-                difference_y = self.actor.y - bat.actor.y;
-
-                // check if Ball has collision with bat
-                if difference_y > -64.0 && difference_y < 64.0 {
-                    // Bounce the opposite way on the X axis
-                    self.dx = -self.dx;
-
-                    // Deflect slightly up or down depending on where ball hit bat
-                    self.dy += difference_y / 128.0;
-
-                    // Limiting bouncing on Y axis
-                    self.dy = clamp(self.dy, -1.0, 1.0);
-
-                    let dxy: (f32, f32) = normalised(self.dx, self.dy);
-                    self.dx = dxy.0;
-                    self.dy = dxy.1;
-
-                    impacts.push(Impact::new(self.actor.x - new_dir_x * 10.0, self.actor.y));
-
-                    // Increase Speed
-                    self.speed = clamp(self.speed + 20.0, 200.0, 1000.0);
-                    // info!("speed: {}", self.speed);
-                    
-                    *ai_offset = rand::gen_range(-10.0, 11.0);
-
-                    bat.timer = 20;
-
-                    // Sound play for impact
-                    // game.play_sound("hit", 5)  # play every time in addition to:
-                    // if self.speed <= 10:
-                    //     game.play_sound("hit_slow", 1)
-                    // elif self.speed <= 12:
-                    //     game.play_sound("hit_medium", 1)
-                    // elif self.speed <= 16:
-                    //     game.play_sound("hit_fast", 1)
-                    // else:
-                    //     game.play_sound("hit_veryfast", 1)
-
-                    play_random_sound_once("hit", asset_manager, 5);
-                    if self.speed < 400.0 {
-                        play_random_sound_once("hit_slow", asset_manager, 1);
-
-                    } else if self.speed <= 520.0 {
-                        play_random_sound_once("hit_medium", asset_manager, 1);
-                        
-                    } else if self.speed <= 750.0 {
-                        play_random_sound_once("hit_fast", asset_manager, 1);
-                        
-                    } else {
-                        play_random_sound_once("hit_veryfast", asset_manager, 1);
-                    }
-
+                    play_random_sound_once("hit_veryfast", asset_manager, 1);
                 }
             }
+        }
 
-            // collision with top or bottom of the arena
-            if (self.actor.y - get_half_height()).abs() > 220.0 {
-                self.dy = -self.dy;
-                self.actor.y += self.dy;
+        // collision with top or bottom of the arena
+        if (self.actor.y - get_half_height()).abs() > 220.0 {
+            self.dy = -self.dy;
+            self.actor.y += self.dy;
 
-                impacts.push(Impact::new(self.actor.x, self.actor.y));
+            impacts.push(Impact::new(self.actor.x, self.actor.y));
 
-                // # Sound effect
-                // game.play_sound("bounce", 5)
-                // game.play_sound("bounce_synth", 1)
-                play_random_sound_once("bounce", asset_manager, 5);
-                play_random_sound_once("bounce_synth", asset_manager, 1);
-
-            }
+            // # Sound effect
+            // game.play_sound("bounce", 5)
+            // game.play_sound("bounce_synth", 1)
+            play_random_sound_once("bounce", asset_manager, 5);
+            play_random_sound_once("bounce_synth", asset_manager, 1);
+        }
         // }
     }
 
@@ -222,11 +222,11 @@ impl Actor {
 
     fn draw(&self, asset_manager: &AssetManager) {
         let texture = asset_manager.get_texture(&self.sprite);
-        
+
         let top = self.y - texture.height() / 2.0;
         let left = self.x - texture.width() / 2.0;
         // info!("{}: x:{} y:{}", &self.sprite, self.x, self.y);
-        draw_texture(&texture, left, top, WHITE);
+        draw_texture(texture, left, top, WHITE);
     }
 }
 
@@ -243,25 +243,23 @@ impl Bat {
         let x: f32 = if player == 0 { 40.0 } else { 760.0 };
         let y: f32 = 240.0;
 
-        let bat = Bat {
+        Bat {
             player,
-            move_function: move_function,
+            move_function,
             score: 0,
             timer: 0,
             actor: Actor::new(x, y, "blank".to_string()),
-        };
-
-        bat
+        }
     }
 
     fn update(&mut self, ball: &Ball, ai_offset: &f32) {
         self.timer -= 1;
-        
+
         let y_movement: f32;
         if let Some(f) = self.move_function {
             y_movement = get_frame_time() * f();
         } else {
-            y_movement = get_frame_time() * Self::ai(&self, &ball, ai_offset);
+            y_movement = get_frame_time() * Self::ai(self, ball, ai_offset);
         }
 
         self.actor.y = clamp(self.actor.y + y_movement, 80.0, 400.0);
@@ -274,14 +272,14 @@ impl Bat {
                 frame = 1;
             }
         }
-        self.actor.sprite = format!("bat{}{}", self.player.to_string(), frame);
+        self.actor.sprite = format!("bat{}{}", self.player, frame);
     }
 
     fn ai(&self, ball: &Ball, ai_offset: &f32) -> f32 {
         // Ai logic (from python script)
         // debug!("AI movement");
         let x_distance: f32 = (ball.actor.x - self.actor.x).abs();
-        
+
         let target_y_1: f32 = get_half_height();
 
         let target_y_2: f32 = ball.actor.y + ai_offset;
@@ -289,14 +287,17 @@ impl Bat {
         let weight1: f32 = (x_distance / get_half_width()).min(1.0);
         let weight2: f32 = 1.0 - weight1;
 
-
         let target_y: f32 = (weight1 * target_y_1) + (weight2 * target_y_2);
-        
-        info!("speed {}",(target_y - self.actor.y));
-        
-        let ai_speed: f32 = clamp((target_y - self.actor.y) * 60.0, -MAX_AI_SPEED, MAX_AI_SPEED);
 
-        ai_speed        
+        info!("speed {}", (target_y - self.actor.y));
+
+        let ai_speed: f32 = clamp(
+            (target_y - self.actor.y) * 60.0,
+            -MAX_AI_SPEED,
+            MAX_AI_SPEED,
+        );
+
+        ai_speed
     }
 }
 
@@ -383,8 +384,12 @@ impl Game {
                     color,
                     score.chars().nth(i).expect("Score should be 2 chars long")
                 );
-                draw_texture(asset_manager.get_texture(&image), (255 + (160 * p) + (i * 55)) as f32, 46.0, WHITE);
-
+                draw_texture(
+                    asset_manager.get_texture(&image),
+                    (255 + (160 * p) + (i * 55)) as f32,
+                    46.0,
+                    WHITE,
+                );
             }
         }
     }
@@ -395,8 +400,12 @@ impl Game {
         //     obj.update()
         self.bats[0].update(&self.ball, &self.ai_offset);
         self.bats[1].update(&self.ball, &self.ai_offset);
-        self.ball
-            .update(&mut self.bats, &mut self.impacts, &mut self.ai_offset, asset_manager);
+        self.ball.update(
+            &mut self.bats,
+            &mut self.impacts,
+            &mut self.ai_offset,
+            asset_manager,
+        );
         self.impacts.iter_mut().for_each(|impact| impact.update());
 
         // # Remove any expired impact effects from the list. We go through the list backwards, starting from the last
@@ -467,14 +476,16 @@ async fn main() {
     let mut game_state: GameState = GameState::MainMenu;
 
     // music.play("theme");
-    play_sound(asset_manager.get_sound("theme"), PlaySoundParams {
-        volume: 0.3,
-        looped: true,
-    });
-
+    play_sound(
+        asset_manager.get_sound("theme"),
+        PlaySoundParams {
+            volume: 0.3,
+            looped: true,
+        },
+    );
 
     info!("starte Loop");
-    loop {       
+    loop {
         clear_background(BLACK);
         game.draw(&asset_manager);
 
@@ -535,7 +546,7 @@ async fn main() {
                 draw_texture(asset_manager.get_texture("over"), 0.0, 0.0, WHITE);
             }
         }
-        
+
         draw_fps();
         next_frame().await
     }
