@@ -1,0 +1,21 @@
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: black;
+}
+
+canvas {
+  display: block;
+  width: 800px;
+  height: 480px;
+  /* aspect-ratio: 1.66; */
+
+  overflow: hidden;
+  z-index: 0;
+}
