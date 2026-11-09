@@ -79,7 +79,7 @@ impl Ball {
             actor: Actor::new(get_half_width(), get_half_height(), "ball".to_string()),
             dx,
             dy: 0.0,
-            speed: 200.0,
+            speed: 700.0,
         }
     }
 
@@ -156,11 +156,11 @@ impl Ball {
                 //     game.play_sound("hit_veryfast", 1)
 
                 play_random_sound_once("hit", asset_manager, 5);
-                if self.speed < 400.0 {
+                if self.speed < 800. {
                     play_random_sound_once("hit_slow", asset_manager, 1);
-                } else if self.speed <= 520.0 {
+                } else if self.speed <= 830. {
                     play_random_sound_once("hit_medium", asset_manager, 1);
-                } else if self.speed <= 750.0 {
+                } else if self.speed <= 880. {
                     play_random_sound_once("hit_fast", asset_manager, 1);
                 } else {
                     play_random_sound_once("hit_veryfast", asset_manager, 1);
