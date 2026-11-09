@@ -22,3 +22,30 @@ impl Actor {
     }
 }
 
+pub trait HasActor {
+    fn actor(&self) -> &Actor;
+    fn actor_mut(&mut self) -> &mut Actor;
+
+    fn draw(&self, assets: &AssetManager) {
+        self.actor().draw(assets);
+    }
+
+    fn set_sprite(&mut self, sprite: &str) {
+        self.actor_mut().sprite = sprite.to_string();
+    }
+}
+
+macro_rules! impl_has_actor {
+    ($type:ty) => {
+        impl HasActor for $type {
+            fn actor(&self) -> &Actor {
+                &self.actor
+            }
+
+            fn actor_mut(&mut self) -> &mut Actor {
+                &mut self.actor
+            }
+        }
+    };
+}
+pub(crate) use impl_has_actor;

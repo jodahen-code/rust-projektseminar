@@ -1,4 +1,4 @@
-use actor::Actor;
+use actor::{Actor, HasActor, impl_has_actor};
 use assetmanager::AssetManager;
 use macroquad::audio::{PlaySoundParams, play_sound, play_sound_once};
 use macroquad::prelude::*;
@@ -68,6 +68,7 @@ fn play_random_sound_once(name: &str, asset_manager: &AssetManager, count_random
     play_sound_once(asset_manager.get_sound(&full_sound_name));
 }
 
+impl_has_actor!(Ball);
 struct Ball {
     actor: Actor,
     dx: f32,
@@ -191,6 +192,7 @@ impl Ball {
     }
 }
 
+impl_has_actor!(Impact);
 struct Impact {
     actor: Actor,
     time: u8,
@@ -205,12 +207,12 @@ impl Impact {
     }
 
     fn update(&mut self) {
-        self.actor.sprite = format!("impact{}", (self.time / 2));
-
+        self.set_sprite(&format!("impact{}", (self.time / 2)));
         self.time += 1;
     }
 }
 
+impl_has_actor!(Bat);
 struct Bat {
     player: i32,
     move_function: Option<ControlFn>,
@@ -253,7 +255,7 @@ impl Bat {
                 frame = 1;
             }
         }
-        self.actor.sprite = format!("bat{}{}", self.player, frame);
+        self.set_sprite(&format!("bat{}{}", self.player, frame));
     }
 
     fn ai(&self, ball: &Ball, ai_offset: &f32) -> f32 {
@@ -334,13 +336,13 @@ impl Game {
         // for obj in self.bats + [self.ball] + self.impacts:
         //     obj.draw()
         for bat in &self.bats {
-            bat.actor.draw(asset_manager);
+            bat.draw(asset_manager);
         }
 
-        self.ball.actor.draw(asset_manager);
+        self.ball.draw(asset_manager);
 
         for impact in &self.impacts {
-            impact.actor.draw(asset_manager);
+            impact.draw(asset_manager);
         }
 
         // # Display scores - outer loop goes through each player
