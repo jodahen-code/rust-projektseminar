@@ -1,8 +1,10 @@
+use actor::Actor;
 use assetmanager::AssetManager;
 use macroquad::audio::{PlaySoundParams, play_sound, play_sound_once};
 use macroquad::prelude::*;
 use std::cmp::max;
 
+mod actor;
 pub mod assetmanager;
 pub mod localstorage;
 
@@ -206,27 +208,6 @@ impl Impact {
         self.actor.sprite = format!("impact{}", (self.time / 2));
 
         self.time += 1;
-    }
-}
-
-struct Actor {
-    x: f32,
-    y: f32,
-    sprite: String,
-}
-
-impl Actor {
-    fn new(x: f32, y: f32, sprite: String) -> Self {
-        Actor { x, y, sprite }
-    }
-
-    fn draw(&self, asset_manager: &AssetManager) {
-        let texture = asset_manager.get_texture(&self.sprite);
-
-        let top = self.y - texture.height() / 2.0;
-        let left = self.x - texture.width() / 2.0;
-        // info!("{}: x:{} y:{}", &self.sprite, self.x, self.y);
-        draw_texture(texture, left, top, WHITE);
     }
 }
 
