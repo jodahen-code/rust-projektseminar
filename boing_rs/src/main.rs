@@ -78,8 +78,8 @@ impl Ball {
         Ball {
             actor: Actor::new(get_half_width(), get_half_height(), "ball".to_string()),
             dx,
-            dy: 0.0,
-            speed: 700.0,
+            dy: 0.,
+            speed: 300.0, // is in pixels per second
         }
     }
 
@@ -102,7 +102,27 @@ impl Ball {
         self.actor.x += get_frame_time() * self.dx * self.speed;
         self.actor.y += get_frame_time() * self.dy * self.speed;
 
+        // TESTING: Draw player x boundary
+        draw_line(
+            get_half_width() + 344.,
+            0.,
+            get_half_width() + 344.,
+            screen_height(),
+            3.0,
+            RED,
+        );
+
+        draw_line(
+            get_half_width() - 344.,
+            0.,
+            get_half_width() - 344.,
+            screen_height(),
+            3.0,
+            RED,
+        );
         // check to see if ball needs to bounce off a bat
+        // INFO: this calculates a collision by checking first, if the ball is furthur than 344 px
+        // away from the center. and only after, if at the balls y there is a bat
         if ((self.actor.x - get_half_width()).abs() >= 344.0)
             && ((original_x - get_half_width()).abs() < 344.0)
         {
@@ -168,6 +188,23 @@ impl Ball {
             }
         }
 
+        // TESTING: drawing the boundaries of the walls
+        draw_line(
+            0.0,
+            get_half_height() - 220.,
+            screen_width(),
+            get_half_height() - 220.0,
+            3.0,
+            RED,
+        );
+        draw_line(
+            0.0,
+            get_half_height() + 220.,
+            screen_width(),
+            get_half_height() + 220.0,
+            3.0,
+            RED,
+        );
         // collision with top or bottom of the arena
         if (self.actor.y - get_half_height()).abs() > 220.0 {
             self.dy = -self.dy;
@@ -175,13 +212,15 @@ impl Ball {
 
             impacts.push(Impact::new(self.actor.x, self.actor.y));
 
+            self.speed = clamp(self.speed + 20.0, 0., 1000.0);
+            self.speed += 20.;
+
             // # Sound effect
             // game.play_sound("bounce", 5)
             // game.play_sound("bounce_synth", 1)
             play_random_sound_once("bounce", asset_manager, 5);
             play_random_sound_once("bounce_synth", asset_manager, 1);
         }
-        // }
     }
 
     fn out(&self) -> bool {
