@@ -77,9 +77,9 @@ impl Ball {
     fn new(dx: f32) -> Self {
         Ball {
             actor: Actor::new(get_half_width(), get_half_height(), "ball".to_string()),
-            dx,
-            dy: 0.0,
-            speed: 700.0,
+            dx: 0.0,
+            dy: -1.,
+            speed: 300.0, // is in pixels per second
         }
     }
 
@@ -94,11 +94,20 @@ impl Ball {
         // get_frametime(time since last frame) and its current speed (pixel/second)
         // then math floor or ceil and get the pixels we want to  travel. Then iterate through.
 
+        // TESTING:
+        // ball collision direction
+        // We need to make sure, that the ball does not skip any pixels in this update method where
+        // a collision should have happened.
+        // Well first analyse the bug currently happening, by checking, when the ball is outside of
+        // any possible space. For example if it is outside its allowed y range
+
         // for _i in 0..self.speed {
         // Store previous x position
         let original_x: f32 = self.actor.x;
+        let original_y: f32 = self.actor.y;
 
         // Move ball based on dx and dy
+        //
         self.actor.x += get_frame_time() * self.dx * self.speed;
         self.actor.y += get_frame_time() * self.dy * self.speed;
 
@@ -168,6 +177,9 @@ impl Ball {
             }
         }
 
+
+        draw_line(0.0, get_half_height() - 220. , screen_width(), get_half_height() - 220.0 , 3.0, RED);
+        draw_line(0.0, get_half_height() + 220. , screen_width(), get_half_height() + 220.0 , 3.0, RED);
         // collision with top or bottom of the arena
         if (self.actor.y - get_half_height()).abs() > 220.0 {
             self.dy = -self.dy;
@@ -175,13 +187,31 @@ impl Ball {
 
             impacts.push(Impact::new(self.actor.x, self.actor.y));
 
+            self.speed = clamp(self.speed + 20.0, 0., 1000.0);
+            self.speed += 20.;
+            // TESTING:
+            info!("new speed {}\nmy pos is at y: {}", self.speed, self.actor.y);
+            
+
+            
             // # Sound effect
             // game.play_sound("bounce", 5)
             // game.play_sound("bounce_synth", 1)
             play_random_sound_once("bounce", asset_manager, 5);
             play_random_sound_once("bounce_synth", asset_manager, 1);
         }
-        // }
+
+        // TESTING:
+        if self.actor.y < get_half_height() - 220. || self.actor.y >  get_half_height() + 220.{
+            warn!(
+                "ball left topside with y:{}  \nI moved {} pixels in y\n and my previous y was {}\n my end speed was {}",
+                self.actor.y,
+                get_frame_time() * self.dy * self.speed,
+                original_y,
+                self.speed
+            );
+            panic!();
+        }
     }
 
     fn out(&self) -> bool {
@@ -288,8 +318,6 @@ impl Bat {
         let weight2: f32 = 1.0 - weight1;
 
         let target_y: f32 = (weight1 * target_y_1) + (weight2 * target_y_2);
-
-        info!("speed {}", (target_y - self.actor.y));
 
         let ai_speed: f32 = clamp(
             (target_y - self.actor.y) * 60.0,
