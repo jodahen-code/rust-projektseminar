@@ -1,5 +1,7 @@
 use assetmanager::AssetManager;
 use macroquad::audio::{PlaySoundParams, play_sound, play_sound_once};
+use macroquad::input::KeyCode::S;
+use macroquad::miniquad::Comparison::Greater;
 use macroquad::prelude::*;
 use std::cmp::max;
 
@@ -8,6 +10,9 @@ pub mod localstorage;
 
 const PLAYER_SPEED: f32 = 300.0;
 const MAX_AI_SPEED: f32 = 300.0;
+
+const SCREEN_HEIGHT: f32 = 480.0;
+const SCREEN_WIDTH: f32 = 800.0;
 
 enum GameState {
     MainMenu,
@@ -75,11 +80,17 @@ struct Ball {
 
 impl Ball {
     fn new(dx: f32) -> Self {
+        // Ball {
+        //     actor: Actor::new(get_half_width(), get_half_height(), "ball".to_string()),
+        //     dx: 0.0,
+        //     dy: -1.,
+        //     speed: 300.0, // is in pixels per second
+        // }
         Ball {
             actor: Actor::new(get_half_width(), get_half_height(), "ball".to_string()),
-            dx: 0.0,
-            dy: -1.,
-            speed: 300.0, // is in pixels per second
+            dx,
+            dy: 0.0,
+            speed: 700.0, // is in pixels per second
         }
     }
 
@@ -103,34 +114,64 @@ impl Ball {
 
         // for _i in 0..self.speed {
         // Store previous x position
+
+        let delta_time: f32 = get_frame_time();
+        let center_x: f32 = SCREEN_WIDTH/2.0;
+        let center_y: f32 = SCREEN_HEIGHT/2.0;
+
+        // Start Position in Frame
         let original_x: f32 = self.actor.x;
         let original_y: f32 = self.actor.y;
 
-        // Move ball based on dx and dy
-        //
-        self.actor.x += get_frame_time() * self.dx * self.speed;
-        self.actor.y += get_frame_time() * self.dy * self.speed;
+        // movement of ball in frame
+        let dx: f32 = delta_time * self.dx * self.speed;
+        let dy: f32 = delta_time * self.dy * self.speed;
 
-        // check to see if ball needs to bounce off a bat
-        if ((self.actor.x - get_half_width()).abs() >= 344.0)
-            && ((original_x - get_half_width()).abs() < 344.0)
-        {
-            let new_dir_x: f32;
-            let bat: &mut Bat;
+        // movement ball based on dx and dy
+        self.actor.x += dx;
+        self.actor.y += dy;
 
-            if self.actor.x < get_half_width() {
-                new_dir_x = 1.0;
-                bat = &mut bats[0];
-            } else {
-                new_dir_x = -1.0;
-                bat = &mut bats[1];
-            }
+        // New Position in next Frame
+        let new_x: f32 = self.actor.x;
+        let new_y: f32 = self.actor.y;
+        
+        // which bat plane (left or right side)
+        let (collision_x, bat) = if new_x < center_x {
+            (center_x - 344.0, &mut bats[0])
+        }
+        else {
+            (center_x + 344.0, &mut bats[1])
+        };
 
-            let difference_y: f32 = self.actor.y - bat.actor.y;
+        // check if ball crossed bat plane
+        let crossed_bat = if new_x < original_x {
+            original_x > collision_x && new_x <= collision_x
+        }
+        else {
+            original_x < collision_x && new_x >= collision_x
+        };
 
-            // check if Ball has collision with bat
-            if difference_y > -64.0 && difference_y < 64.0 {
-                // Bounce the opposite way on the X axis
+        // if ball has crossed bat position
+        if crossed_bat {
+            // time of collision within the frame
+            let t: f32 = (collision_x - original_x) / dx;
+
+            // y_position of ball while crossing bat plane
+            let collision_y: f32 = original_y + (dy) * t;
+
+            let difference_y: f32 = collision_y - bat.actor.y;
+
+            // check if Ball collides with bat
+            if difference_y.abs() <= 64.0 {
+
+                self.actor.x = if new_x < original_x {
+                    collision_x + 1.0
+                }
+                else {
+                    collision_x + -1.0
+                };
+
+                // bounce off bat
                 self.dx = -self.dx;
 
                 // Deflect slightly up or down depending on where ball hit bat
@@ -143,7 +184,7 @@ impl Ball {
                 self.dx = dxy.0;
                 self.dy = dxy.1;
 
-                impacts.push(Impact::new(self.actor.x - new_dir_x * 10.0, self.actor.y));
+                impacts.push(Impact::new(self.actor.x, self.actor.y));
 
                 // Increase Speed
                 self.speed = clamp(self.speed + 20.0, 200.0, 1000.0);
@@ -180,19 +221,32 @@ impl Ball {
 
         draw_line(0.0, get_half_height() - 220. , screen_width(), get_half_height() - 220.0 , 3.0, RED);
         draw_line(0.0, get_half_height() + 220. , screen_width(), get_half_height() + 220.0 , 3.0, RED);
-        // collision with top or bottom of the arena
-        if (self.actor.y - get_half_height()).abs() > 220.0 {
+
+
+        // check collision with top or bottom of the arena
+        if (self.actor.y - center_y).abs() >= 220.0 {
+
+            // y-position of collision
+            let collision_y: f32 = if (self.actor.y - center_y) > 0.0 {SCREEN_HEIGHT - 20.0} else { 20.0 };
+
+            let t: f32 = (collision_y - original_y) / dy;
+
+            // is the collision with top or bottom
+            let collision_x: f32 = original_x + t * dx;
+
+            self.actor.x = collision_x;
+            self.actor.y = collision_y;
+
+            // bounce off wall
             self.dy = -self.dy;
-            self.actor.y += self.dy;
+            // self.actor.y += self.dy; 
 
             impacts.push(Impact::new(self.actor.x, self.actor.y));
 
-            self.speed = clamp(self.speed + 20.0, 0., 1000.0);
-            self.speed += 20.;
+            // self.speed = clamp(self.speed + 20.0, 0.0, 1000.0);
+            // self.speed += 20.;
             // TESTING:
             info!("new speed {}\nmy pos is at y: {}", self.speed, self.actor.y);
-            
-
             
             // # Sound effect
             // game.play_sound("bounce", 5)
