@@ -9,6 +9,9 @@ pub mod localstorage;
 const PLAYER_SPEED: f32 = 300.0;
 const MAX_AI_SPEED: f32 = 300.0;
 
+const SCREEN_HEIGHT: f32 = 480.0;
+const SCREEN_WIDTH: f32 = 800.0;
+
 enum GameState {
     MainMenu,
     Playing,
@@ -206,7 +209,7 @@ impl Ball {
             RED,
         );
         // collision with top or bottom of the arena
-        if (self.actor.y - get_half_height()).abs() > 220.0 {
+        if (self.actor.y - SCREEN_HEIGHT/2.0).abs() > 220.0 {
             self.dy = -self.dy;
             self.actor.y += self.dy;
 
@@ -224,7 +227,7 @@ impl Ball {
     }
 
     fn out(&self) -> bool {
-        self.actor.x < 0.0 || self.actor.x > screen_width()
+        self.actor.x < 0.0 || self.actor.x > SCREEN_WIDTH
     }
 }
 
