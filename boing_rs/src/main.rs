@@ -89,8 +89,8 @@ impl Ball {
         Ball {
             actor: Actor::new(get_half_width(), get_half_height(), "ball".to_string()),
             dx,
-            dy: 0.0,
-            speed: 700.0, // is in pixels per second
+            dy: 0.,
+            speed: 300.0, // is in pixels per second
         }
     }
 
@@ -243,33 +243,19 @@ impl Ball {
 
             impacts.push(Impact::new(self.actor.x, self.actor.y));
 
-            // self.speed = clamp(self.speed + 20.0, 0.0, 1000.0);
-            // self.speed += 20.;
-            // TESTING:
-            info!("new speed {}\nmy pos is at y: {}", self.speed, self.actor.y);
-            
+            self.speed = clamp(self.speed + 20.0, 0., 1000.0);
+            self.speed += 20.;
+
             // # Sound effect
             // game.play_sound("bounce", 5)
             // game.play_sound("bounce_synth", 1)
             play_random_sound_once("bounce", asset_manager, 5);
             play_random_sound_once("bounce_synth", asset_manager, 1);
         }
-
-        // TESTING:
-        if self.actor.y < get_half_height() - 220. || self.actor.y >  get_half_height() + 220.{
-            warn!(
-                "ball left topside with y:{}  \nI moved {} pixels in y\n and my previous y was {}\n my end speed was {}",
-                self.actor.y,
-                get_frame_time() * self.dy * self.speed,
-                original_y,
-                self.speed
-            );
-            panic!();
-        }
     }
 
     fn out(&self) -> bool {
-        self.actor.x < 0.0 || self.actor.x > screen_width()
+        self.actor.x < 0.0 || self.actor.x > SCREEN_WIDTH
     }
 }
 
