@@ -1,7 +1,5 @@
 use assetmanager::AssetManager;
 use macroquad::audio::{PlaySoundParams, play_sound, play_sound_once};
-use macroquad::input::KeyCode::S;
-use macroquad::miniquad::Comparison::Greater;
 use macroquad::prelude::*;
 use std::cmp::max;
 
@@ -101,17 +99,6 @@ impl Ball {
         ai_offset: &mut f32,
         asset_manager: &AssetManager,
     ) {
-        // TODO: calculate next distance of ball based on
-        // get_frametime(time since last frame) and its current speed (pixel/second)
-        // then math floor or ceil and get the pixels we want to  travel. Then iterate through.
-
-        // TESTING:
-        // ball collision direction
-        // We need to make sure, that the ball does not skip any pixels in this update method where
-        // a collision should have happened.
-        // Well first analyse the bug currently happening, by checking, when the ball is outside of
-        // any possible space. For example if it is outside its allowed y range
-
         // for _i in 0..self.speed {
         // Store previous x position
 
@@ -133,7 +120,6 @@ impl Ball {
 
         // New Position in next Frame
         let new_x: f32 = self.actor.x;
-        let new_y: f32 = self.actor.y;
         
         // which bat plane (left or right side)
         let (collision_x, bat) = if new_x < center_x {
@@ -204,7 +190,6 @@ impl Ball {
                 //     game.play_sound("hit_fast", 1)
                 // else:
                 //     game.play_sound("hit_veryfast", 1)
-
                 play_random_sound_once("hit", asset_manager, 5);
                 if self.speed < 800. {
                     play_random_sound_once("hit_slow", asset_manager, 1);
@@ -217,10 +202,6 @@ impl Ball {
                 }
             }
         }
-
-
-        draw_line(0.0, get_half_height() - 220. , screen_width(), get_half_height() - 220.0 , 3.0, RED);
-        draw_line(0.0, get_half_height() + 220. , screen_width(), get_half_height() + 220.0 , 3.0, RED);
 
 
         // check collision with top or bottom of the arena
@@ -242,9 +223,6 @@ impl Ball {
             // self.actor.y += self.dy; 
 
             impacts.push(Impact::new(self.actor.x, self.actor.y));
-
-            self.speed = clamp(self.speed + 20.0, 0., 1000.0);
-            self.speed += 20.;
 
             // # Sound effect
             // game.play_sound("bounce", 5)
