@@ -1,5 +1,6 @@
 use assetmanager::AssetManager;
 use macroquad::audio::{PlaySoundParams, play_sound, play_sound_once};
+use macroquad::experimental::coroutines::start_coroutine;
 use macroquad::prelude::*;
 use std::cmp::max;
 
@@ -511,7 +512,7 @@ async fn main() {
     // Globale variablen aus boing.py, für die wir hier noch eine Lösung brauchen
     // bzw. herausfinden müssen wo und wie wir sie brauchen.
     info!("lade Assets");
-    let asset_manager = AssetManager::init().await;
+    let asset_manager = load().await;
 
     rand::srand(miniquad::date::now() as u64);
 
@@ -596,4 +597,38 @@ async fn main() {
         draw_fps();
         next_frame().await
     }
+}
+
+pub async fn load() -> AssetManager {
+    let asset_manager_loading_routine = start_coroutine(AssetManager::init());
+
+    // Show loading screen
+    while !asset_manager_loading_routine.is_done() {
+        clear_background(BLACK);
+
+        let text = format!(
+            "Loading resources {}",
+            ".".repeat(((get_time() * 2.) as usize) % 4)
+        );
+        draw_text(
+            &text,
+            screen_width() / 2. - 160.,
+            screen_height() / 2.,
+            40.,
+            WHITE,
+        );
+
+        let sebi = r#"const LEGENDE Sebastian =  {Cooler Typ!}"#.to_string();
+        draw_text(
+            &sebi,
+            screen_width()/2.,
+            screen_height() - 90.,
+            20.,
+            PINK,
+        );
+
+        next_frame().await;
+    }
+
+    asset_manager_loading_routine.retrieve().unwrap()
 }
