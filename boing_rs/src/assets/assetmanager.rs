@@ -33,7 +33,7 @@ impl AssetManager {
                 WHITE,
             );
 
-            let sebi = r#"const LEGENDE Sebastian =  {Cooler Typ!}"#.to_string();
+            let sebi = r#"const LEGENDE Joshua =  {Cooler Typ!}"#.to_string();
             draw_text(&sebi, screen_width() / 2., screen_height() - 90., 20., PINK);
 
             next_frame().await;
