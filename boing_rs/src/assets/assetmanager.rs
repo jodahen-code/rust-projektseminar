@@ -1,10 +1,11 @@
 use macroquad::audio::{Sound, load_sound};
+use macroquad::experimental::coroutines::start_coroutine;
 use macroquad::prelude::*;
 use std::collections::HashMap;
 use std::path::Path;
 
-mod soundfiles;
-mod texturefiles;
+use crate::assets::soundfiles;
+use crate::assets::texturefiles;
 
 #[derive(Default)]
 pub struct AssetManager {
@@ -13,6 +14,34 @@ pub struct AssetManager {
 }
 
 impl AssetManager {
+    pub async fn init_with_loading_screen() -> AssetManager {
+        let asset_manager_loading_routine = start_coroutine(AssetManager::init());
+
+        // Show loading screen
+        while !asset_manager_loading_routine.is_done() {
+            clear_background(BLACK);
+
+            let text = format!(
+                "Loading resources {}",
+                ".".repeat(((get_time() * 2.) as usize) % 4)
+            );
+            draw_text(
+                &text,
+                screen_width() / 2. - 160.,
+                screen_height() / 2.,
+                40.,
+                WHITE,
+            );
+
+            let sebi = r#"const LEGENDE Sebastian =  {Cooler Typ!}"#.to_string();
+            draw_text(&sebi, screen_width() / 2., screen_height() - 90., 20., PINK);
+
+            next_frame().await;
+        }
+
+        asset_manager_loading_routine.retrieve().unwrap()
+    }
+
     pub async fn init() -> Self {
         let mut asset_manager = AssetManager {
             ..Default::default()
