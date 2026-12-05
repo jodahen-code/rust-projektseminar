@@ -12,6 +12,8 @@ mod gameobjects;
 mod localstorage;
 
 use config::PLAYER_SPEED;
+use config::SCREEN_HEIGHT;
+use config::SCREEN_WIDTH;
 
 type ControlFn = fn() -> f32;
 
@@ -65,6 +67,12 @@ async fn main() {
         },
     );
 
+    // create virtual canvas
+    let target: RenderTarget = render_target(800, 480);
+    let mut camera: Camera2D = Camera2D::from_display_rect(Rect::new(0.0, 0.0, 800.0, 480.0));
+
+    camera.render_target = Some(target.clone());
+
     pub enum GameState {
         MainMenu,
         Playing,
@@ -73,7 +81,10 @@ async fn main() {
 
     info!("starte Loop");
     loop {
+        // activate virtuelle canvas
+        set_camera(&camera);
         clear_background(BLACK);
+
         game.draw(&asset_manager);
 
         match game_state {
@@ -129,6 +140,36 @@ async fn main() {
         }
 
         draw_fps();
+
+        // back to real canvas
+        set_default_camera();
+
+        // dynamic scale for display
+        let scale: f32 = f32::min(
+            screen_width() / SCREEN_WIDTH,
+            screen_height() / SCREEN_HEIGHT,
+        );
+
+        let width: f32 = SCREEN_WIDTH * scale;
+        let height: f32 = SCREEN_HEIGHT * scale;
+
+        let offset_x: f32 = (screen_width() - width) / 2.0;
+        let offset_y: f32 = (screen_height() - height) / 2.0;
+
+        // draw scaled canvas
+        clear_background(BLACK);
+        draw_texture_ex(
+            &target.texture,
+            offset_x,
+            offset_y,
+            WHITE,
+            DrawTextureParams {
+                dest_size: Some(vec2(width, height)),
+                flip_y: true,
+                ..Default::default()
+            },
+        );
+
         next_frame().await
     }
 }

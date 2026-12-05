@@ -6,6 +6,7 @@ use std::path::Path;
 
 use crate::assets::soundfiles;
 use crate::assets::texturefiles;
+use crate::config::{SCREEN_HEIGHT, SCREEN_WIDTH};
 
 #[derive(Default)]
 pub struct AssetManager {
@@ -17,8 +18,14 @@ impl AssetManager {
     pub async fn init_with_loading_screen() -> AssetManager {
         let asset_manager_loading_routine = start_coroutine(AssetManager::init());
 
+        // create virtual canvas
+        let target: RenderTarget = render_target(800, 480);
+        let mut camera: Camera2D = Camera2D::from_display_rect(Rect::new(0.0, 0.0, 800.0, 480.0));
+        camera.render_target = Some(target.clone());
+
         // Show loading screen
         while !asset_manager_loading_routine.is_done() {
+            set_camera(&camera);
             clear_background(BLACK);
 
             let text = format!(
@@ -27,14 +34,40 @@ impl AssetManager {
             );
             draw_text(
                 &text,
-                screen_width() / 2. - 160.,
-                screen_height() / 2.,
+                SCREEN_WIDTH / 2. - 160.,
+                SCREEN_HEIGHT / 2.,
                 40.,
                 WHITE,
             );
 
-            let sebi = r#"const LEGENDE Joshua =  {Cooler Typ!}"#.to_string();
-            draw_text(&sebi, screen_width() / 2., screen_height() - 90., 20., PINK);
+            // back to real canvas
+            set_default_camera();
+
+            // dynamic scale for display
+            let scale: f32 = f32::min(
+                screen_width() / SCREEN_WIDTH,
+                screen_height() / SCREEN_HEIGHT,
+            );
+
+            let width: f32 = SCREEN_WIDTH * scale;
+            let height: f32 = SCREEN_HEIGHT * scale;
+
+            let offset_x: f32 = (screen_width() - width) / 2.0;
+            let offset_y: f32 = (screen_height() - height) / 2.0;
+
+            // draw scaled canvas
+            clear_background(BLACK);
+            draw_texture_ex(
+                &target.texture,
+                offset_x,
+                offset_y,
+                WHITE,
+                DrawTextureParams {
+                    dest_size: Some(vec2(width, height)),
+                    flip_y: true,
+                    ..Default::default()
+                },
+            );
 
             next_frame().await;
         }
